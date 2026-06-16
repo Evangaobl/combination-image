@@ -1,0 +1,1282 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI壁纸组合生图配置平台</title>
+<style>
+/* ===== Reset & Base ===== */
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+--bg:#f5f6fa;--sidebar:#1a1d29;--sidebar-hover:#262a3a;--sidebar-active:#2d6cdf;
+--primary:#2d6cdf;--primary-light:#e8f0fe;--primary-dark:#1a4fa0;
+--danger:#e74c3c;--danger-light:#fdecea;--warning:#f39c12;--warning-light:#fef8e7;
+--success:#27ae60;--success-light:#e8f8f0;
+--text:#1f2937;--text-secondary:#6b7280;--text-muted:#9ca3af;
+--border:#e5e7eb;--card-bg:#fff;--radius:6px;
+--shadow:0 1px 3px rgba(0,0,0,0.08),0 1px 2px rgba(0,0,0,0.06);
+--shadow-lg:0 4px 12px rgba(0,0,0,0.1);
+--font:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+--sidebar-width:220px;--header-height:56px;--transition:0.2s ease;
+--card-w:180px;
+}
+html,body{height:100%;font-family:var(--font);font-size:14px;color:var(--text);background:var(--bg)}
+a{color:var(--primary);text-decoration:none}
+a:hover{text-decoration:underline}
+
+/* Layout */
+.app-layout{display:flex;height:100vh;overflow:hidden}
+
+/* Sidebar */
+.sidebar{
+width:var(--sidebar-width);min-width:var(--sidebar-width);
+background:var(--sidebar);color:#fff;display:flex;flex-direction:column;
+overflow-y:auto;z-index:100
+}
+.sidebar-header{padding:16px 20px;border-bottom:1px solid rgba(255,255,255,0.06);display:flex;align-items:center;gap:10px;font-size:15px;font-weight:600}
+.sidebar-header svg{width:24px;height:24px;color:var(--primary)}
+.sidebar-nav{flex:1;padding:8px 0}
+.nav-item{display:flex;align-items:center;gap:10px;padding:10px 20px;color:rgba(255,255,255,0.65);cursor:pointer;transition:var(--transition);font-size:13.5px;border-left:3px solid transparent}
+.nav-item:hover{background:var(--sidebar-hover);color:rgba(255,255,255,0.9)}
+.nav-item.active{background:var(--sidebar-hover);color:#fff;border-left-color:var(--primary)}
+.nav-item svg{width:18px;height:18px;flex-shrink:0}
+.nav-item .nav-badge{margin-left:auto;background:var(--danger);color:#fff;font-size:11px;padding:1px 7px;border-radius:10px}
+
+/* Main */
+.main-area{flex:1;display:flex;flex-direction:column;overflow:hidden}
+.topbar{
+height:var(--header-height);min-height:var(--header-height);
+background:var(--card-bg);border-bottom:1px solid var(--border);
+display:flex;align-items:center;justify-content:space-between;padding:0 24px;box-shadow:var(--shadow)
+}
+.topbar h1{font-size:17px;font-weight:600}
+.topbar-right{display:flex;align-items:center;gap:16px;font-size:13px;color:var(--text-secondary)}
+.content-area{flex:1;overflow-y:auto;padding:20px 24px}
+
+/* Pages */
+.page{display:none}
+.page.active{display:block}
+.page-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:20px}
+.page-header h2{font-size:16px;font-weight:600}
+.page-header-actions{display:flex;gap:8px;align-items:center}
+
+/* Cards */
+.card{background:var(--card-bg);border-radius:var(--radius);box-shadow:var(--shadow);margin-bottom:16px;overflow:hidden}
+.card-header{padding:14px 20px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between}
+.card-header h3{font-size:14px;font-weight:600}
+.card-body{padding:16px 20px}
+
+/* Data Tables (scheme list, categories) */
+.data-table{width:100%;border-collapse:collapse;font-size:13px}
+.data-table th{text-align:left;padding:10px 12px;background:#f9fafb;border-bottom:1px solid var(--border);font-weight:600;color:var(--text-secondary);white-space:nowrap;font-size:12px;text-transform:uppercase;letter-spacing:0.3px}
+.data-table td{padding:10px 12px;border-bottom:1px solid var(--border);vertical-align:middle}
+.data-table tr:hover td{background:#f8faff}
+.data-table .actions-cell{white-space:nowrap}
+.table-wrap{overflow-x:auto}
+
+/* Badges */
+.badge{display:inline-block;padding:2px 8px;border-radius:10px;font-size:11px;font-weight:500;white-space:nowrap}
+.badge-draft{background:#f3f4f6;color:var(--text-secondary)}
+.badge-pending{background:var(--warning-light);color:#b8860b}
+.badge-published{background:var(--success-light);color:var(--success)}
+.badge-disabled{background:#fef2f2;color:var(--danger)}
+.badge-rejected{background:var(--danger-light);color:var(--danger)}
+.badge-primary{background:var(--primary-light);color:var(--primary)}
+
+/* Buttons */
+.btn{display:inline-flex;align-items:center;gap:6px;padding:6px 14px;border-radius:var(--radius);border:1px solid var(--border);background:var(--card-bg);color:var(--text);cursor:pointer;font-size:13px;font-family:inherit;transition:var(--transition);white-space:nowrap}
+.btn:hover{background:#f3f4f6;border-color:#d1d5db}
+.btn-primary{background:var(--primary);color:#fff;border-color:var(--primary)}
+.btn-primary:hover{background:var(--primary-dark)}
+.btn-success{background:var(--success);color:#fff;border-color:var(--success)}
+.btn-danger{background:var(--danger);color:#fff;border-color:var(--danger)}
+.btn-danger:hover{background:#c0392b}
+.btn-ghost{border:none;background:transparent}
+.btn-ghost:hover{background:#f3f4f6}
+.btn-sm{padding:4px 10px;font-size:12px}
+.btn-icon{padding:6px;border:none;background:transparent;cursor:pointer;color:var(--text-secondary)}
+.btn-icon:hover{color:var(--text)}
+.btn-group{display:flex;gap:4px}
+
+/* Forms */
+.form-group{margin-bottom:16px}
+.form-group label{display:block;font-size:13px;font-weight:500;margin-bottom:4px;color:var(--text-secondary)}
+.form-control{width:100%;padding:8px 12px;border:1px solid var(--border);border-radius:var(--radius);font-size:13px;font-family:inherit;background:var(--card-bg);transition:var(--transition)}
+.form-control:focus{outline:none;border-color:var(--primary);box-shadow:0 0 0 3px rgba(45,108,223,0.12)}
+select.form-control{appearance:auto}
+.form-row{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.form-hint{font-size:12px;color:var(--text-muted);margin-top:3px}
+
+/* Filter Bar */
+.filter-bar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;padding:12px 20px;background:#fafbfc;border-bottom:1px solid var(--border)}
+.filter-bar .form-control{width:auto;min-width:140px}
+.filter-bar .btn{flex-shrink:0}
+
+/* Modal */
+.modal-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,0.4);z-index:1000;align-items:center;justify-content:center}
+.modal-overlay.active{display:flex}
+.modal{background:var(--card-bg);border-radius:8px;box-shadow:var(--shadow-lg);width:90%;max-width:600px;max-height:85vh;overflow-y:auto}
+.modal-lg{max-width:800px}
+.modal-header{padding:16px 20px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between}
+.modal-header h3{font-size:15px;font-weight:600}
+.modal-close{background:none;border:none;font-size:20px;cursor:pointer;color:var(--text-muted);padding:0 4px}
+.modal-close:hover{color:var(--text)}
+.modal-body{padding:20px}
+.modal-footer{padding:14px 20px;border-top:1px solid var(--border);display:flex;justify-content:flex-end;gap:8px}
+
+/* Dashboard */
+.stats-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:16px;margin-bottom:24px}
+.stat-card{background:var(--card-bg);border-radius:var(--radius);box-shadow:var(--shadow);padding:16px 20px}
+.stat-card .stat-label{font-size:12px;color:var(--text-secondary);margin-bottom:4px}
+.stat-card .stat-value{font-size:24px;font-weight:700}
+.stat-card .stat-change{font-size:12px;margin-top:4px}
+.stat-card .stat-change.up{color:var(--success)}
+.stat-card .stat-change.down{color:var(--danger)}
+.chart-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.chart-placeholder{background:var(--card-bg);border-radius:var(--radius);box-shadow:var(--shadow);padding:20px;min-height:260px}
+.chart-placeholder h4{font-size:13px;font-weight:600;margin-bottom:12px}
+.chart-bar-container{display:flex;align-items:flex-end;gap:12px;height:180px;padding:0 8px}
+.chart-bar-group{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;height:100%;justify-content:flex-end}
+.chart-bar{width:100%;max-width:40px;border-radius:3px 3px 0 0;transition:var(--transition);min-height:4px}
+.chart-bar-label{font-size:11px;color:var(--text-muted);text-align:center}
+
+/* ===== CARD GRID (主体/背景) ===== */
+.card-grid{
+display:grid;grid-template-columns:repeat(auto-fill,minmax(var(--card-w),1fr));
+gap:12px;padding:8px 0;
+}
+.media-card{
+border:1px solid var(--border);border-radius:var(--radius);
+overflow:hidden;cursor:pointer;transition:var(--transition);
+background:var(--card-bg);position:relative;
+}
+.media-card:hover{box-shadow:var(--shadow-lg);border-color:#c4d5f0;transform:translateY(-1px)}
+.media-card .mc-thumb{
+width:100%;aspect-ratio:1;background:#e5e7eb;
+display:flex;align-items:center;justify-content:center;
+font-size:12px;color:#999;position:relative;overflow:hidden;
+}
+.media-card.bg-card .mc-thumb{aspect-ratio:16/9}
+.media-card .mc-body{padding:8px 10px 10px}
+.media-card .mc-name{font-size:13px;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-bottom:4px}
+.media-card .mc-meta{display:flex;align-items:center;gap:4px;flex-wrap:wrap;font-size:11px}
+.media-card .mc-check{position:absolute;top:6px;right:6px;width:20px;height:20px;border-radius:50%;background:rgba(255,255,255,0.9);border:2px solid var(--border);display:none;align-items:center;justify-content:center;z-index:2}
+.media-card.selected .mc-check{display:flex;background:var(--primary);border-color:var(--primary);color:#fff;font-size:12px}
+.media-card.selected{border-color:var(--primary);background:var(--primary-light)}
+.media-card .mc-audit{position:absolute;top:6px;left:6px;z-index:2}
+.media-card .mc-models{font-size:11px;color:var(--text-muted);margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cat-cover{width:100%;aspect-ratio:16/9;background:#e5e7eb;display:flex;align-items:center;justify-content:center;font-size:12px;color:#999;position:relative;overflow:hidden}
+/* Model Tree Panel */
+.model-tree-panel{border:1px solid var(--border);border-radius:var(--radius);padding:8px 12px;max-height:200px;overflow-y:auto}
+.model-tree-panel .tree-all{margin-bottom:8px;padding-bottom:8px;border-bottom:1px solid var(--border)}
+.model-tree-panel .tree-brand{font-weight:600;font-size:12px;color:var(--text-secondary);margin:6px 0 3px;display:flex;align-items:center;gap:6px}
+.model-tree-panel .tree-models{display:flex;flex-wrap:wrap;gap:4px;margin-left:16px;margin-bottom:6px}
+.model-tree-panel label{display:flex;align-items:center;gap:4px;cursor:pointer;font-size:12px;padding:2px 6px;border-radius:3px}
+.model-tree-panel label:hover{background:#f0f2f5}
+.model-tree-panel input[type="checkbox"]{accent-color:var(--primary);width:14px;height:14px;cursor:pointer}
+.tree-all label{font-size:13px;font-weight:500}
+
+/* Tab Bar */
+.tab-bar{display:flex;border-bottom:1px solid var(--border);margin-bottom:12px;gap:0}
+.tab-item{padding:8px 16px;cursor:pointer;font-size:13px;color:var(--text-secondary);border-bottom:2px solid transparent;transition:var(--transition)}
+.tab-item:hover{color:var(--text)}
+.tab-item.active{color:var(--primary);border-bottom-color:var(--primary);font-weight:500}
+
+/* Selection Grid (for scheme config) */
+.selection-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:10px;max-height:360px;overflow-y:auto}
+.selection-item{border:2px solid var(--border);border-radius:var(--radius);padding:8px;text-align:center;cursor:pointer;transition:var(--transition)}
+.selection-item:hover{border-color:#c4d5f0}
+.selection-item.selected{border-color:var(--primary);background:var(--primary-light)}
+.selection-item.disabled{opacity:0.4;cursor:not-allowed}
+.selection-item .si-thumb{width:100%;aspect-ratio:1;background:#e5e7eb;border-radius:3px;display:flex;align-items:center;justify-content:center;font-size:10px;color:#999;margin-bottom:4px}
+.selection-item.bg-si .si-thumb{aspect-ratio:16/9}
+.selection-item .item-label{font-size:11px;color:var(--text-secondary);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.selection-item .item-weight{font-size:10px;color:var(--text-muted)}
+
+/* Inheritance Banner */
+.inherit-banner{background:var(--warning-light);border:1px solid #fde8b3;border-radius:var(--radius);padding:10px 16px;margin-bottom:16px;font-size:13px;display:flex;align-items:center;gap:8px}
+.inherit-banner .btn{margin-left:auto}
+
+/* Version Timeline */
+.version-list{max-height:300px;overflow-y:auto}
+.version-item{display:flex;align-items:center;justify-content:space-between;padding:10px 0;border-bottom:1px solid var(--border)}
+.version-item:last-child{border-bottom:none}
+.version-no{font-weight:600;font-size:13px}
+.version-meta{font-size:12px;color:var(--text-muted)}
+.version-current{color:var(--success);font-size:12px;font-weight:500}
+
+/* Audit Queue */
+.audit-item{display:flex;align-items:center;gap:12px;padding:12px;border:1px solid var(--border);border-radius:var(--radius);margin-bottom:8px}
+.audit-item img{width:48px;height:48px;border-radius:4px;object-fit:cover;background:#eee}
+.audit-item .audit-info{flex:1}
+.audit-item .audit-info .audit-name{font-weight:500}
+.audit-item .audit-info .audit-meta{font-size:12px;color:var(--text-muted)}
+.audit-item .audit-actions{display:flex;gap:6px}
+
+/* Tag Input */
+.tag{display:inline-block;padding:2px 8px;border-radius:3px;background:#f0f2f5;font-size:11px;color:var(--text-secondary);margin:2px}
+.tag-input-area{display:flex;flex-wrap:wrap;gap:4px;align-items:center;padding:6px 10px;border:1px solid var(--border);border-radius:var(--radius);min-height:36px;cursor:text}
+.tag-input-area:focus-within{border-color:var(--primary);box-shadow:0 0 0 3px rgba(45,108,223,0.12)}
+.tag-input-area input{border:none;outline:none;font-size:13px;flex:1;min-width:80px;font-family:inherit}
+.tag-remove{cursor:pointer;margin-left:2px;font-size:13px;color:var(--text-muted)}
+.tag-remove:hover{color:var(--danger)}
+
+/* Detail Modal (for media card click) */
+.detail-grid{display:grid;grid-template-columns:280px 1fr;gap:20px}
+.detail-preview{width:100%;aspect-ratio:1;background:#e5e7eb;border-radius:var(--radius);display:flex;align-items:center;justify-content:center;font-size:14px;color:#999}
+.detail-preview.bg-detail{aspect-ratio:16/9}
+.detail-field{margin-bottom:12px}
+.detail-field .df-label{font-size:12px;color:var(--text-muted);margin-bottom:2px}
+.detail-field .df-value{font-size:14px;font-weight:500}
+.detail-tags{display:flex;flex-wrap:wrap;gap:4px}
+@media(max-width:700px){.detail-grid{grid-template-columns:1fr}}
+
+/* Toast */
+.toast-container{position:fixed;top:16px;right:16px;z-index:2000;display:flex;flex-direction:column;gap:8px}
+.toast{background:var(--card-bg);border-radius:var(--radius);box-shadow:var(--shadow-lg);padding:12px 16px;font-size:13px;min-width:240px;border-left:4px solid var(--primary);animation:slideIn 0.25s ease}
+.toast-success{border-left-color:var(--success)}
+.toast-error{border-left-color:var(--danger)}
+@keyframes slideIn{from{opacity:0;transform:translateX(20px)}to{opacity:1;transform:translateX(0)}}
+
+/* Checkbox */
+.checkbox-cell{width:36px;text-align:center}
+.checkbox-cell input[type="checkbox"]{width:16px;height:16px;cursor:pointer;accent-color:var(--primary)}
+
+/* Empty State */
+.empty-state{text-align:center;padding:40px 20px;color:var(--text-muted)}
+.empty-state svg{width:48px;height:48px;margin-bottom:12px;opacity:0.5}
+.empty-state p{font-size:14px}
+
+/* Scheme sub-views */
+.scheme-list-view{display:block}
+.scheme-config-view{display:none}
+.scheme-config-view.active{display:block}
+.scheme-list-view.hidden{display:none}
+.scheme-config-layout{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+.scheme-config-layout .subject-selector,.scheme-config-layout .background-selector{min-height:300px}
+.config-info-row{display:grid;grid-template-columns:1fr 1fr 1fr;gap:16px;align-items:end}
+
+/* Scheme list top actions */
+.scheme-top-actions{display:flex;gap:8px;align-items:center}
+.back-link{display:inline-flex;align-items:center;gap:4px;color:var(--text-secondary);cursor:pointer;font-size:13px}
+.back-link:hover{color:var(--primary)}
+.back-link svg{width:16px;height:16px}
+
+/* Misc */
+.text-muted{color:var(--text-muted)}
+.text-sm{font-size:12px}
+.ml-auto{margin-left:auto}
+.flex{display:flex}
+.items-center{align-items:center}
+.gap-2{gap:8px}
+.truncate{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+/* Responsive */
+@media(max-width:900px){
+.scheme-config-layout{grid-template-columns:1fr}
+.form-row{grid-template-columns:1fr}
+.chart-grid{grid-template-columns:1fr}
+.config-info-row{grid-template-columns:1fr}
+}
+@media(max-width:768px){
+.sidebar{display:none}
+.content-area{padding:16px}
+.stats-grid{grid-template-columns:1fr 1fr}
+}
+</style>
+</head>
+<body>
+
+<div class="app-layout">
+  <!-- Sidebar -->
+  <aside class="sidebar">
+    <div class="sidebar-header">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 16l4.58-4.58a1 1 0 011.41 0L11 12m0 0l2.59-2.59a1 1 0 011.41 0L20 14"/><path d="M14 8l2-2 4 4-2 2-4-4z"/><circle cx="9" cy="9" r="1"/><rect x="2" y="2" width="20" height="20" rx="2" ry="2"/></svg>
+      <span>组合生图配置平台</span>
+    </div>
+    <nav class="sidebar-nav">
+      <div class="nav-item active" data-page="dashboard"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg> 数据看板</div>
+      <div class="nav-item" data-page="subjects"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 00-3-3.87"/><path d="M16 3.13a4 4 0 010 7.75"/></svg> 主体库<span class="nav-badge">3</span></div>
+      <div class="nav-item" data-page="backgrounds"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg> 背景库<span class="nav-badge">2</span></div>
+      <div class="nav-item" data-page="schemes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg> 组合方案</div>
+      <div class="nav-item" data-page="categories"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z"/></svg> 类别管理</div>
+      <div class="nav-item" data-page="tags"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20.59 13.41l-7.17 7.17a2 2 0 01-2.83 0L2 12V2h10l8.59 8.59a2 2 0 010 2.82z"/><line x1="7" y1="7" x2="7.01" y2="7"/></svg> 标签管理</div>
+    </nav>
+  </aside>
+
+  <!-- Main -->
+  <div class="main-area">
+    <header class="topbar">
+      <h1 id="pageTitle">数据看板</h1>
+      <div class="topbar-right"><span>运营管理员</span><span class="text-muted">|</span><span class="text-muted">长城汽车</span></div>
+    </header>
+
+    <div class="content-area">
+
+      <!-- ===== DASHBOARD ===== -->
+      <div class="page active" id="page-dashboard">
+        <div class="card" style="margin-bottom:16px">
+          <div class="card-body" style="padding:12px 20px">
+            <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">
+              <select class="form-control" id="dashBrandFilter" style="width:auto;min-width:120px" onchange="updateDashModelFilter()">
+                <option value="">全部品牌</option>
+                <option value="哈弗">哈弗</option>
+                <option value="魏牌">魏牌</option>
+                <option value="坦克">坦克</option>
+                <option value="欧拉">欧拉</option>
+                <option value="长城">长城</option>
+              </select>
+              <select class="form-control" id="dashModelFilter" style="width:auto;min-width:120px">
+                <option value="">全部车型</option>
+              </select>
+              <select class="form-control" id="dashTimeFilter" style="width:auto;min-width:120px">
+                <option value="7d">最近7天</option>
+                <option value="30d" selected>最近30天</option>
+                <option value="90d">最近90天</option>
+                <option value="all">全部时间</option>
+              </select>
+              <button class="btn btn-primary" onclick="filterDashboard()">筛选</button>
+            </div>
+          </div>
+        </div>
+        <div class="stats-grid">
+          <div class="stat-card"><div class="stat-label">方案总数</div><div class="stat-value">18</div><div class="stat-change up">↑ 12% 较上月</div></div>
+          <div class="stat-card"><div class="stat-label">已发布主体</div><div class="stat-value">24</div><div class="stat-change up">↑ 8% 较上月</div></div>
+          <div class="stat-card"><div class="stat-label">已发布背景</div><div class="stat-value">36</div><div class="stat-change up">↑ 15% 较上月</div></div>
+          <div class="stat-card"><div class="stat-label">累计生成次数</div><div class="stat-value">128.6K</div><div class="stat-change up">↑ 23% 较上月</div></div>
+          <div class="stat-card"><div class="stat-label">今日曝光次数</div><div class="stat-value">12.8K</div><div class="stat-change up">↑ 23%</div></div>
+          <div class="stat-card"><div class="stat-label">生成成功率</div><div class="stat-value">96.2%</div><div class="stat-change up">↑ 0.8%</div></div>
+        </div>
+        <div class="chart-grid">
+          <div class="chart-placeholder"><h4>主体引用次数排行</h4><div class="chart-bar-container" id="chartSubjectCatRank"></div></div>
+          <div class="chart-placeholder"><h4>背景引用次数排行</h4><div class="chart-bar-container" id="chartBgRank"></div></div>
+        </div>
+        <div class="card" style="margin-top:16px">
+          <div class="card-header"><h3>背景标签使用维度统计</h3></div>
+          <div class="card-body">
+            <div style="display:flex;flex-direction:column;gap:14px;padding:4px 0" id="chartBgTagRank"></div>
+          </div>
+        </div>
+            
+      </div>
+
+      <!-- ===== SUBJECTS (Card Layout) ===== -->
+      <div class="page" id="page-subjects">
+        <div class="page-header">
+          <h2>主体库管理</h2>
+          <div class="page-header-actions">
+            <button class="btn btn-ghost" onclick="showBatchSubjectModal()">批量操作</button>
+            <button class="btn btn-primary" onclick="showSubjectModal()">+ 新增主体</button>
+          </div>
+        </div>
+        <div class="card">
+          <div class="filter-bar">
+            <select class="form-control" id="subjCatFilter"><option value="">全部分类</option><option>爱车</option><option>宠物</option><option>露营</option></select>
+            <select class="form-control" id="subjModelFilter"><option value="">全部车型</option><option>哈弗H6</option><option>哈弗大狗</option><option>坦克300</option><option>坦克500</option><option>魏牌蓝山</option><option>魏牌摩卡</option><option>欧拉好猫</option><option>欧拉闪电猫</option><option>长城炮</option></select>
+            <select class="form-control" id="subjStatFilter"><option value="">全部状态</option><option>草稿</option><option>审核中</option><option>已发布</option><option>已停用</option></select>
+            <button class="btn" onclick="filterSubjectCards()">筛选</button>
+            <button class="btn btn-ghost" onclick="resetSubjectFilters()">重置</button>
+          </div>
+          <div class="card-body" id="subjectCardGrid"></div>
+        </div>
+      </div>
+
+      <!-- ===== BACKGROUNDS (Card Layout) ===== -->
+      <div class="page" id="page-backgrounds">
+        <div class="page-header">
+          <h2>背景库管理</h2>
+          <div class="page-header-actions">
+            <button class="btn btn-ghost" onclick="showBatchBgModal()">批量操作</button>
+            <button class="btn btn-primary" onclick="showBackgroundModal()">+ 新增背景</button>
+          </div>
+        </div>
+        <div class="card">
+          <div class="filter-bar">
+            <select class="form-control" id="bgCatFilter"><option value="">归属分类</option><option>爱车</option><option>宠物</option><option>露营</option></select>
+            <select class="form-control" id="bgModelFilter"><option value="">全部车型</option><option>哈弗H6</option><option>坦克300</option><option>魏牌蓝山</option></select>
+            <select class="form-control" id="bgStatFilter"><option value="">全部状态</option><option>草稿</option><option>审核中</option><option>已发布</option><option>已停用</option></select>
+            <button class="btn" onclick="filterBgCards()">筛选</button>
+          </div>
+          <div class="card-body" id="backgroundCardGrid"></div>
+        </div>
+      </div>
+
+      <!-- ===== SCHEMES (Merged: List + Config Detail) ===== -->
+      <div class="page" id="page-schemes">
+        <!-- === List View === -->
+        <div class="scheme-list-view" id="schemeListView">
+          <div class="page-header">
+            <h2>组合方案</h2>
+            <div class="page-header-actions">
+              <button class="btn" onclick="showVersionModal()">版本历史</button>
+              <button class="btn btn-primary" onclick="openNewScheme()">+ 新增方案</button>
+            </div>
+          </div>
+          <div class="card">
+            <div class="filter-bar">
+              <select class="form-control" id="schemeModelListFilter"><option value="">全部车型</option><option>哈弗H6</option><option>哈弗大狗</option><option>坦克300</option><option>坦克500</option><option>魏牌蓝山</option><option>魏牌摩卡</option><option>欧拉好猫</option><option>欧拉闪电猫</option><option>长城炮</option></select>
+              <select class="form-control" id="schemeStatusFilter"><option value="">全部状态</option><option>启用</option><option>停用</option></select>
+              <select class="form-control" id="schemeCatFilter"><option value="">主体类别</option><option>爱车</option><option>宠物</option><option>露营</option></select>
+              <button class="btn" onclick="filterSchemeList()">筛选</button>
+            </div>
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead><tr>
+                  <th class="checkbox-cell"><input type="checkbox" id="schemeSelectAll"></th>
+                  <th>车型</th><th>方案名称</th><th>主体数</th><th>背景数</th>
+                  <th>优先级</th><th>版本</th><th>状态</th><th>更新</th><th>操作</th>
+                </tr></thead>
+                <tbody id="schemeListBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <!-- === Config Detail View === -->
+        <div class="scheme-config-view" id="schemeConfigView">
+          <div class="page-header">
+            <div class="flex items-center gap-2">
+              <span class="back-link" onclick="closeSchemeConfig()">
+                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>
+                返回方案列表
+              </span>
+              <h2 style="margin-left:12px" id="configViewTitle">新增方案</h2>
+            </div>
+            <div class="page-header-actions">
+              <span class="text-sm text-muted" id="configVersionLabel"></span>
+              <button class="btn btn-sm" onclick="showVersionModal()">版本历史</button>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-body">
+              <div class="config-info-row">
+                <div class="form-group">
+                  <label>选择车型 <span class="text-muted">*</span></label>
+                  <select class="form-control" id="cfgModel"><option value="">请选择车型</option><option>哈弗H6</option><option>哈弗大狗</option><option>坦克300</option><option>坦克500</option><option>魏牌蓝山</option><option>魏牌摩卡</option><option>欧拉好猫</option><option>欧拉闪电猫</option><option>长城炮</option></select>
+                </div>
+                <div class="form-group">
+                  <label>方案名称</label>
+                  <input class="form-control" id="cfgName" placeholder="自动生成或自定义">
+                </div>
+                <div class="form-group">
+                  <label>优先级</label>
+                  <input class="form-control" type="number" id="cfgPriority" value="5" min="0" max="100">
+                </div>
+              </div>
+
+              <div class="inherit-banner" id="cfgInheritBanner" style="display:none">
+                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
+                <span id="cfgInheritText">当前车型无独立方案，继承自 <strong>车系默认方案</strong></span>
+                <button class="btn btn-sm" onclick="loadInheritedScheme()">继承并调整</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="scheme-config-layout">
+            <div class="card subject-selector">
+              <div class="card-header"><h3>选择主体 <span class="text-muted text-sm">（单选）</span> <span id="selSubjBadge" class="sel-subj-badge" style="display:none"></span></h3></div>
+              <div class="card-body">
+                <div class="tab-bar" id="cfgSubjectTabs"></div>
+                <div class="selection-grid" id="cfgSubjectGrid"></div>
+              </div>
+            </div>
+            <div class="card background-selector">
+              <div class="card-header"><h3>选择背景 <span class="text-muted text-sm" id="cfgBgCount">已选 0 个</span></h3></div>
+              <div class="card-body">
+                <div class="tab-bar" id="cfgBgTabs"></div>
+                <div class="selection-grid" id="cfgBgGrid"></div>
+              </div>
+            </div>
+          </div>
+
+          <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:12px">
+            <button class="btn" onclick="closeSchemeConfig()">取消</button>
+            <button class="btn btn-primary" onclick="saveScheme()">保存方案</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- ===== CATEGORIES ===== -->
+      <div class="page" id="page-categories">
+        <div class="page-header"><h2>类别管理</h2><div class="page-header-actions"><button class="btn btn-primary" onclick="showCategoryModal()">+ 新增类别</button></div></div>
+        <div class="card">
+          <div class="card-body" id="categoryCardGrid"></div>
+        </div>
+      </div>
+
+      <!-- ===== TAGS ===== -->
+      <div class="page" id="page-tags">
+        <div class="page-header"><h2>标签管理</h2><div class="page-header-actions"><button class="btn btn-primary" onclick="showTagModal()">+ 新增标签</button></div></div>
+        <div class="card"><div class="card-body"><p class="text-sm text-muted" style="margin-bottom:12px">统一维护风格标签池，被背景引用的标签不可删除。</p><div id="tagPool"></div></div></div>
+      </div>
+
+    </div><!-- /content-area -->
+  </div><!-- /main-area -->
+</div>
+
+<!-- ===== Modals ===== -->
+
+<!-- Subject Edit/Create Modal -->
+<div class="modal-overlay" id="subjectModal">
+  <div class="modal modal-lg">
+    <div class="modal-header"><h3 id="subjectModalTitle">新增主体</h3><button class="modal-close" onclick="closeModal('subjectModal')">&times;</button></div>
+    <div class="modal-body">
+      <div class="form-row">
+        <div class="form-group"><label>主体名称 <span class="text-muted">*</span></label><input class="form-control" id="subjName" placeholder="如: 坦克300 越野版"></div>
+        <div class="form-group"><label>类别 <span class="text-muted">*</span></label><select class="form-control" id="subjCategory"><option>爱车</option><option>宠物</option><option>露营</option></select></div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label>主体图片 <span class="text-muted">*</span></label><input type="file" class="form-control" accept="image/png,image/jpeg"><div class="form-hint">建议比例 1:1，支持 PNG/JPG</div></div>
+        <div class="form-group"><label>关联车型</label><div id="subjModelPanel"></div><div class="form-hint">可在树结构中多选；全部车型 → 品牌 → 具体车型</div></div>
+      </div>
+      <div class="form-group"><label>标签</label><div class="tag-input-area" id="subjTagArea" onclick="this.querySelector('input').focus()"><input placeholder="输入标签后回车"></div></div>
+    </div>
+    <div class="modal-footer"><button class="btn" onclick="closeModal('subjectModal')">取消</button><button class="btn" onclick="submitAsDraft('subject')">存为草稿</button><button class="btn btn-primary" onclick="submitForAudit('subject')">提交审核</button></div>
+  </div>
+</div>
+
+<!-- Background Modal -->
+<div class="modal-overlay" id="backgroundModal">
+  <div class="modal modal-lg">
+    <div class="modal-header"><h3>新增背景</h3><button class="modal-close" onclick="closeModal('backgroundModal')">&times;</button></div>
+    <div class="modal-body">
+      <div class="form-row">
+        <div class="form-group"><label>背景名称 <span class="text-muted">*</span></label><input class="form-control" id="bgName" placeholder="如: 城市夜景"></div>
+        <div class="form-group"><label>归属主体类别 <span class="text-muted">*</span> <span class="badge badge-pending">不可修改</span></label>
+          <select class="form-control" id="bgCategory"><option>爱车</option><option>宠物</option><option>露营</option></select>
+          <div class="form-hint">背景创建后归属类别不可修改，如需变更请新建背景</div>
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label>背景图片 <span class="text-muted">*</span></label><input type="file" class="form-control" accept="image/png,image/jpeg"><div class="form-hint">建议 1920×1080 及以上，16:9 比例；低于 1280×720 将被拒绝</div></div>
+        <div class="form-group"><label>适用车型</label><div id="bgModelPanel"></div></div>
+      </div>
+      <div class="form-group"><label>风格标签</label><div class="tag-input-area" id="bgTagArea" onclick="this.querySelector('input').focus()"><input placeholder="输入标签后回车"></div></div>
+    </div>
+    <div class="modal-footer"><button class="btn" onclick="closeModal('backgroundModal')">取消</button><button class="btn" onclick="submitAsDraft('background')">存为草稿</button><button class="btn btn-primary" onclick="submitForAudit('background')">提交审核</button></div>
+  </div>
+</div>
+
+<!-- Category Modal -->
+<div class="modal-overlay" id="categoryModal"><div class="modal"><div class="modal-header"><h3>新增类别</h3><button class="modal-close" onclick="closeModal('categoryModal')">&times;</button></div><div class="modal-body"><div class="form-group"><label>类别名称 <span class="text-muted">*</span></label><input class="form-control" placeholder="如: 旅行" id="catName"></div><div class="form-group"><label>排序</label><input class="form-control" type="number" value="0" id="catSort"></div><div class="form-group"><label>封面图 <span class="text-muted">*</span></label><input type="file" class="form-control" accept="image/png,image/jpeg"><div class="form-hint">建议比例 16:9，用于APP前端类别展示</div></div></div><div class="modal-footer"><button class="btn" onclick="closeModal('categoryModal')">取消</button><button class="btn btn-primary" onclick="addCategory()">确认</button></div></div></div>
+
+<!-- Tag Modal -->
+<div class="modal-overlay" id="tagModal"><div class="modal"><div class="modal-header"><h3>新增标签</h3><button class="modal-close" onclick="closeModal('tagModal')">&times;</button></div><div class="modal-body"><div class="form-group"><label>标签名称 <span class="text-muted">*</span></label><input class="form-control" placeholder="如: 赛博朋克" id="tagName"></div></div><div class="modal-footer"><button class="btn" onclick="closeModal('tagModal')">取消</button><button class="btn btn-primary" onclick="addTag()">确认</button></div></div></div>
+
+<!-- Version Modal -->
+<div class="modal-overlay" id="versionModal"><div class="modal"><div class="modal-header"><h3 id="versionModalTitle">版本历史</h3><button class="modal-close" onclick="closeModal('versionModal')">&times;</button></div><div class="modal-body"><div class="version-list"><div class="version-item"><div><div class="version-no">v3 <span class="version-current">当前版本</span></div><div class="version-meta">张三 · 2026-06-16 14:22</div></div><button class="btn btn-sm btn-ghost" disabled>当前</button></div><div class="version-item"><div><div class="version-no">v2</div><div class="version-meta">李四 · 2026-06-15 10:08</div></div><button class="btn btn-sm" onclick="toast('已回滚至 v2','success')">回滚</button></div><div class="version-item"><div><div class="version-no">v1</div><div class="version-meta">张三 · 2026-06-14 16:30</div></div><button class="btn btn-sm" onclick="toast('已回滚至 v1','success')">回滚</button></div></div></div></div></div>
+
+<!-- Detail Modals -->
+<div class="modal-overlay" id="subjectDetailModal"><div class="modal modal-lg"><div class="modal-header"><h3 id="sdTitle">主体详情</h3><button class="modal-close" onclick="closeModal('subjectDetailModal')">&times;</button></div><div class="modal-body"><div class="detail-grid"><div><div class="detail-preview" id="sdPreview">主体预览</div></div><div><div class="detail-field"><div class="df-label">名称</div><div class="df-value" id="sdName"></div></div><div class="detail-field"><div class="df-label">类别</div><div class="df-value" id="sdCategory"></div></div><div class="detail-field"><div class="df-label">状态</div><div class="df-value" id="sdStatus"></div></div><div class="detail-field"><div class="df-label">审核状态</div><div class="df-value" id="sdAudit"></div></div><div class="detail-field"><div class="df-label">关联车型</div><div class="df-value" id="sdModels"></div></div><div class="detail-field"><div class="df-label">标签</div><div class="detail-tags" id="sdTags"></div></div></div></div></div><div class="modal-footer"><button class="btn" onclick="closeModal('subjectDetailModal');showSubjectModal()">编辑</button><button class="btn btn-danger" id="sdDeleteBtn" onclick="closeModal('subjectDetailModal');tryDelete(document.getElementById('sdName').textContent)">删除</button></div></div></div>
+
+<div class="modal-overlay" id="bgDetailModal"><div class="modal modal-lg"><div class="modal-header"><h3 id="bdTitle">背景详情</h3><button class="modal-close" onclick="closeModal('bgDetailModal')">&times;</button></div><div class="modal-body"><div class="detail-grid"><div><div class="detail-preview bg-detail" id="bdPreview">背景预览</div></div><div><div class="detail-field"><div class="df-label">名称</div><div class="df-value" id="bdName"></div></div><div class="detail-field"><div class="df-label">归属类别</div><div class="df-value" id="bdCategory"></div></div><div class="detail-field"><div class="df-label">分辨率</div><div class="df-value" id="bdRes"></div></div><div class="detail-field"><div class="df-label">状态</div><div class="df-value" id="bdStatus"></div></div><div class="detail-field"><div class="df-label">审核状态</div><div class="df-value" id="bdAudit"></div></div><div class="detail-field"><div class="df-label">适用车型</div><div class="df-value" id="bdModels"></div></div><div class="detail-field"><div class="df-label">风格标签</div><div class="detail-tags" id="bdTags"></div></div></div></div></div><div class="modal-footer"><button class="btn" onclick="closeModal('bgDetailModal')">编辑</button><button class="btn btn-danger" onclick="closeModal('bgDetailModal');tryDelete(document.getElementById('bdName').textContent)">删除</button></div></div></div>
+
+<!-- Delete Confirm -->
+<div class="modal-overlay" id="deleteModal"><div class="modal" style="max-width:420px"><div class="modal-header"><h3>确认删除</h3><button class="modal-close" onclick="closeModal('deleteModal')">&times;</button></div><div class="modal-body"><p id="deleteMsg" style="color:var(--danger)">该素材已被以下方案引用，禁止删除：</p><ul id="deleteRefList" style="margin:12px 0 0 20px;color:var(--text-secondary);font-size:13px"></ul></div><div class="modal-footer"><button class="btn" onclick="closeModal('deleteModal')">关闭</button></div></div></div>
+
+<!-- Batch Modals -->
+<div class="modal-overlay" id="batchSubjectModal"><div class="modal"><div class="modal-header"><h3>批量修改主体关联车型</h3><button class="modal-close" onclick="closeModal('batchSubjectModal')">&times;</button></div><div class="modal-body"><div class="form-group"><label>操作方式</label><select class="form-control"><option>追加车型</option><option>替换为指定车型</option></select></div><div class="form-group"><label>选择车型</label><select class="form-control" multiple style="min-height:100px"><option>哈弗H6</option><option>哈弗大狗</option><option>坦克300</option><option>坦克500</option><option>魏牌蓝山</option><option>魏牌摩卡</option><option>欧拉好猫</option><option>欧拉闪电猫</option><option>长城炮</option></select></div></div><div class="modal-footer"><button class="btn" onclick="closeModal('batchSubjectModal')">取消</button><button class="btn btn-primary" onclick="closeModal('batchSubjectModal');toast('批量修改成功','success')">确认</button></div></div></div>
+
+<div class="modal-overlay" id="batchBgModal"><div class="modal"><div class="modal-header"><h3>批量修改背景适用车型</h3><button class="modal-close" onclick="closeModal('batchBgModal')">&times;</button></div><div class="modal-body"><div class="form-group"><label>操作方式</label><select class="form-control"><option>追加车型</option><option>替换为指定车型</option></select></div><div class="form-group"><label>选择车型</label><select class="form-control" multiple style="min-height:100px"><option>哈弗H6</option><option>哈弗大狗</option><option>坦克300</option><option>坦克500</option><option>魏牌蓝山</option><option>魏牌摩卡</option></select></div></div><div class="modal-footer"><button class="btn" onclick="closeModal('batchBgModal')">取消</button><button class="btn btn-primary" onclick="closeModal('batchBgModal');toast('批量修改成功','success')">确认</button></div></div></div>
+
+<!-- Toast -->
+<div class="toast-container" id="toastContainer"></div>
+
+<script>
+// ===== DATA =====
+const MODELS = ['哈弗H6','哈弗大狗','坦克300','坦克500','魏牌蓝山','魏牌摩卡','欧拉好猫','欧拉闪电猫','长城炮'];
+
+const data = {
+  categories: [
+    {id:1,name:'爱车',sort:1,enabled:true,subjectCount:10,bgCount:14,createdAt:'2026-06-01'},
+    {id:2,name:'宠物',sort:2,enabled:true,subjectCount:6,bgCount:12,createdAt:'2026-06-05'},
+    {id:3,name:'露营',sort:3,enabled:true,subjectCount:8,bgCount:10,createdAt:'2026-06-10'},
+  ],
+  tags: ['简约','赛博朋克','自然风光','城市夜景','卡通','水墨风','赛博国风','科技感','星空','森系','越野','都市'],
+  subjects: [
+    {id:1,name:'坦克300 越野版',category:'爱车',models:['坦克300','坦克500'],status:'已发布',audit:'通过',tags:['越野','科技感']},
+    {id:2,name:'魏牌蓝山 行政版',category:'爱车',models:['魏牌蓝山','魏牌摩卡'],status:'已发布',audit:'通过',tags:['科技感','简约']},
+    {id:3,name:'欧拉好猫 复古版',category:'爱车',models:['欧拉好猫','欧拉闪电猫'],status:'已发布',audit:'通过',tags:['卡通','简约']},
+    {id:4,name:'哈弗H6 运动版',category:'爱车',models:['哈弗H6','哈弗大狗'],status:'已发布',audit:'通过',tags:['简约']},
+    {id:5,name:'布偶猫',category:'宠物',models:['*'],status:'已发布',audit:'通过',tags:['卡通']},
+    {id:6,name:'金毛犬',category:'宠物',models:['*'],status:'已发布',audit:'通过',tags:['自然风光']},
+    {id:7,name:'户外露营帐篷',category:'露营',models:['*'],status:'草稿',audit:'未提交',tags:['自然风光']},
+    {id:8,name:'篝火晚会',category:'露营',models:['*'],status:'审核中',audit:'待审核',tags:['星空','自然风光']},
+    {id:9,name:'长城炮 越野版',category:'爱车',models:['长城炮'],status:'审核中',audit:'待审核',tags:['越野']},
+  ],
+  backgrounds: [
+    {id:1,name:'城市夜景',category:'爱车',tags:['城市夜景','科技感'],models:['*'],res:'1920×1080',status:'已发布',audit:'通过'},
+    {id:2,name:'赛博朋克街道',category:'爱车',tags:['赛博朋克','城市夜景'],models:['*'],res:'1920×1080',status:'已发布',audit:'通过'},
+    {id:3,name:'雪山公路',category:'爱车',tags:['自然风光','简约'],models:['坦克300','坦克500','长城炮'],res:'2560×1440',status:'已发布',audit:'通过'},
+    {id:4,name:'森系小路',category:'宠物',tags:['自然风光','森系'],models:['*'],res:'2560×1440',status:'已发布',audit:'通过'},
+    {id:5,name:'阳光草地',category:'宠物',tags:['自然风光'],models:['*'],res:'1920×1080',status:'已发布',audit:'通过'},
+    {id:6,name:'星空露营',category:'露营',tags:['星空','自然风光'],models:['*'],res:'1920×1080',status:'已发布',audit:'通过'},
+    {id:7,name:'湖边日落',category:'露营',tags:['自然风光','森系'],models:['*'],res:'1920×1080',status:'已发布',audit:'通过'},
+    {id:8,name:'都市高架',category:'爱车',tags:['城市夜景','科技感'],models:['*'],res:'1920×1080',status:'审核中',audit:'待审核'},
+    {id:9,name:'水墨山川',category:'露营',tags:['水墨风','自然风光'],models:['*'],res:'1920×1080',status:'已发布',audit:'通过'},
+  ],
+  schemes: [
+    {id:1,model:'坦克300',name:'坦克300 + 爱车',subjects:['坦克300 越野版'],bgs:['城市夜景','雪山公路','赛博朋克街道'],priority:10,version:3,status:'启用',updated:'2026-06-16 14:22',category:'爱车'},
+    {id:2,model:'魏牌蓝山',name:'魏牌蓝山 + 爱车',subjects:['魏牌蓝山 行政版'],bgs:['城市夜景','都市高架'],priority:8,version:2,status:'启用',updated:'2026-06-15 10:08',category:'爱车'},
+    {id:3,model:'欧拉好猫',name:'欧拉好猫 + 爱车',subjects:['欧拉好猫 复古版'],bgs:['城市夜景','赛博朋克街道'],priority:7,version:1,status:'启用',updated:'2026-06-14 16:30',category:'爱车'},
+    {id:4,model:'哈弗H6',name:'哈弗H6 + 爱车',subjects:['哈弗H6 运动版'],bgs:['城市夜景','雪山公路'],priority:5,version:2,status:'启用',updated:'2026-06-13 11:20',category:'爱车'},
+    {id:5,model:'全局',name:'全局 + 宠物',subjects:['布偶猫','金毛犬'],bgs:['森系小路','阳光草地'],priority:3,version:1,status:'启用',updated:'2026-06-12 09:00',category:'宠物'},
+    {id:6,model:'全局',name:'全局 + 露营',subjects:['篝火晚会'],bgs:['星空露营','湖边日落','水墨山川'],priority:2,version:1,status:'停用',updated:'2026-06-11 15:45',category:'露营'},
+  ],
+};
+
+// Config state
+const cfg = {
+  editingId: null,
+  selectedSubject: null,
+  selectedBgs: new Set(),
+  currentSubjectTab: '爱车',
+  currentBgTab: '爱车',
+  bgMemory: {},
+};
+
+// ===== NAVIGATION =====
+document.querySelectorAll('.nav-item').forEach(item=>{
+  item.addEventListener('click',function(){
+    document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
+    document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+    this.classList.add('active');
+    const page=this.dataset.page;
+    document.getElementById('page-'+page).classList.add('active');
+    document.getElementById('pageTitle').textContent=this.textContent.trim();
+    // Reset scheme config view when leaving
+    if(page!=='schemes')closeSchemeConfig();
+  });
+});
+
+// ===== TOAST =====
+function toast(msg,type){
+  const c=document.getElementById('toastContainer');
+  const e=document.createElement('div');
+  e.className='toast'+(type==='success'?' toast-success':'')+(type==='error'?' toast-error':'');
+  e.textContent=msg;
+  c.appendChild(e);
+  setTimeout(()=>{e.style.opacity='0';e.style.transition='opacity 0.3s';setTimeout(()=>e.remove(),300)},2500);
+}
+
+// ===== MODALS =====
+function showModal(id){document.getElementById(id).classList.add('active')}
+function closeModal(id){document.getElementById(id).classList.remove('active')}
+document.querySelectorAll('.modal-overlay').forEach(m=>{m.addEventListener('click',function(e){if(e.target===this)this.classList.remove('active')})});
+function submitAsDraft(t){closeModal(t+'Modal');toast('已保存为草稿','success')}
+function submitForAudit(t){closeModal(t+'Modal');toast('已提交审核','success')}
+
+// ===== TAG INPUT =====
+document.querySelectorAll('.tag-input-area').forEach(area=>{
+  const inp=area.querySelector('input');
+  inp.addEventListener('keydown',function(e){
+    if(e.key==='Enter'&&this.value.trim()){
+      e.preventDefault();const v=this.value.trim();
+      let dup=false;area.querySelectorAll('.tag').forEach(t=>{if(t.textContent.replace('×','').trim()===v)dup=true});
+      if(dup){this.value='';return}
+      const tg=document.createElement('span');tg.className='tag';
+      tg.innerHTML=v+' <span class="tag-remove" onclick="this.parentElement.remove()">×</span>';
+      this.parentNode.insertBefore(tg,this);this.value='';
+    }
+  });
+});
+
+// ===== SUBJECT CARDS =====
+function renderSubjectCards(){
+  const grid=document.getElementById('subjectCardGrid');
+  grid.innerHTML='<div class="card-grid">'+
+    data.subjects.map(s=>{
+      const st=s.status==='已发布'?'badge-published':s.status==='审核中'?'badge-pending':s.status==='已停用'?'badge-disabled':'badge-draft';
+      const models=s.models.includes('*')?'全部车型':s.models.join('、');
+      return `<div class="media-card" onclick="showSubjectDetail(${s.id})">
+        <div class="mc-audit"><span class="badge ${st}">${s.status}</span></div>
+        <div class="mc-thumb"><span>${s.name.slice(0,4)}</span></div>
+        <div class="mc-body">
+          <div class="mc-name">${s.name}</div>
+          <div class="mc-meta">
+            <span class="badge badge-primary">${s.category}</span>
+            ${s.tags.slice(0,2).map(t=>`<span class="tag">${t}</span>`).join('')}
+          </div>
+          <div class="mc-models">${models}</div>
+        </div>
+      </div>`;
+    }).join('')+'</div>';
+}
+function showSubjectDetail(id){
+  const s=data.subjects.find(x=>x.id===id);if(!s)return;
+  document.getElementById('sdTitle').textContent=s.name+' - 详情';
+  document.getElementById('sdName').textContent=s.name;
+  document.getElementById('sdCategory').innerHTML=`<span class="badge badge-primary">${s.category}</span>`;
+  const st=s.status==='已发布'?'badge-published':s.status==='审核中'?'badge-pending':s.status==='已停用'?'badge-disabled':'badge-draft';
+  document.getElementById('sdStatus').innerHTML=`<span class="badge ${st}">${s.status}</span>`;
+  document.getElementById('sdAudit').innerHTML=`<span class="badge ${s.audit==='通过'?'badge-published':s.audit==='待审核'?'badge-pending':'badge-draft'}">${s.audit}</span>`;
+  document.getElementById('sdModels').textContent=s.models.includes('*')?'全部车型':s.models.join('、');
+  document.getElementById('sdTags').innerHTML=s.tags.map(t=>`<span class="tag">${t}</span>`).join('');
+  showModal('subjectDetailModal');
+}
+
+let _subjFilter={cat:'',model:'',stat:''};
+function filterSubjectCards(){
+  _subjFilter.cat=document.getElementById('subjCatFilter').value;
+  _subjFilter.model=document.getElementById('subjModelFilter').value;
+  _subjFilter.stat=document.getElementById('subjStatFilter').value;
+  doFilterSubjects();toast('已筛选','success');
+}
+function resetSubjectFilters(){
+  document.getElementById('subjCatFilter').value='';
+  document.getElementById('subjModelFilter').value='';
+  document.getElementById('subjStatFilter').value='';
+  _subjFilter={cat:'',model:'',stat:''};
+  doFilterSubjects();
+}
+function doFilterSubjects(){
+  const grid=document.getElementById('subjectCardGrid');
+  let items=data.subjects;
+  if(_subjFilter.cat)items=items.filter(s=>s.category===_subjFilter.cat);
+  if(_subjFilter.model)items=items.filter(s=>s.models.includes('*')||s.models.includes(_subjFilter.model));
+  if(_subjFilter.stat)items=items.filter(s=>s.status===_subjFilter.stat);
+  grid.innerHTML='<div class="card-grid">'+
+    items.map(s=>{
+      const st=s.status==='已发布'?'badge-published':s.status==='审核中'?'badge-pending':s.status==='已停用'?'badge-disabled':'badge-draft';
+      const models=s.models.includes('*')?'全部车型':s.models.join('、');
+      return `<div class="media-card" onclick="showSubjectDetail(${s.id})">
+        <div class="mc-audit"><span class="badge ${st}">${s.status}</span></div>
+        <div class="mc-thumb"><span>${s.name.slice(0,4)}</span></div>
+        <div class="mc-body">
+          <div class="mc-name">${s.name}</div>
+          <div class="mc-meta">
+            <span class="badge badge-primary">${s.category}</span>
+            ${s.tags.slice(0,2).map(t=>`<span class="tag">${t}</span>`).join('')}
+          </div>
+          <div class="mc-models">${models}</div>
+        </div>
+      </div>`;
+    }).join('')+'</div>';
+  if(items.length===0)grid.innerHTML='<div class="empty-state"><p>暂无匹配的主体素材</p></div>';
+}
+
+// ===== BACKGROUND CARDS =====
+function renderBgCards(){
+  const grid=document.getElementById('backgroundCardGrid');
+  grid.innerHTML='<div class="card-grid">'+
+    data.backgrounds.map(b=>{
+      const st=b.status==='已发布'?'badge-published':b.status==='审核中'?'badge-pending':b.status==='已停用'?'badge-disabled':'badge-draft';
+      const models=b.models.includes('*')?'全部车型':b.models.join('、');
+      return `<div class="media-card bg-card" onclick="showBgDetail(${b.id})">
+        <div class="mc-audit"><span class="badge ${st}">${b.status}</span></div>
+        <div class="mc-thumb"><span>${b.name.slice(0,4)}</span></div>
+        <div class="mc-body">
+          <div class="mc-name">${b.name}</div>
+          <div class="mc-meta">
+            <span class="badge badge-primary">${b.category}</span>
+            ${b.tags.slice(0,2).map(t=>`<span class="tag">${t}</span>`).join('')}
+            <span class="text-muted" style="font-size:10px;margin-left:auto">${b.res}</span>
+          </div>
+          <div class="mc-models">${models}</div>
+        </div>
+      </div>`;
+    }).join('')+'</div>';
+}
+function showBgDetail(id){
+  const b=data.backgrounds.find(x=>x.id===id);if(!b)return;
+  document.getElementById('bdTitle').textContent=b.name+' - 详情';
+  document.getElementById('bdName').textContent=b.name;
+  document.getElementById('bdCategory').innerHTML=`<span class="badge badge-primary">${b.category}</span>`;
+  document.getElementById('bdRes').textContent=b.res;
+  const st=b.status==='已发布'?'badge-published':b.status==='审核中'?'badge-pending':b.status==='已停用'?'badge-disabled':'badge-draft';
+  document.getElementById('bdStatus').innerHTML=`<span class="badge ${st}">${b.status}</span>`;
+  document.getElementById('bdAudit').innerHTML=`<span class="badge ${b.audit==='通过'?'badge-published':b.audit==='待审核'?'badge-pending':'badge-draft'}">${b.audit}</span>`;
+  document.getElementById('bdModels').textContent=b.models.includes('*')?'全部车型':b.models.join('、');
+  document.getElementById('bdTags').innerHTML=b.tags.map(t=>`<span class="tag">${t}</span>`).join('');
+  showModal('bgDetailModal');
+}
+
+let _bgFilter={cat:'',model:'',stat:''};
+function filterBgCards(){
+  _bgFilter.cat=document.getElementById('bgCatFilter').value;
+  _bgFilter.model=document.getElementById('bgModelFilter').value;
+  _bgFilter.stat=document.getElementById('bgStatFilter').value;
+  doFilterBgs();toast('已筛选','success');
+}
+function doFilterBgs(){
+  const grid=document.getElementById('backgroundCardGrid');
+  let items=data.backgrounds;
+  if(_bgFilter.cat)items=items.filter(b=>b.category===_bgFilter.cat);
+  if(_bgFilter.model)items=items.filter(b=>b.models.includes('*')||b.models.includes(_bgFilter.model));
+  if(_bgFilter.stat)items=items.filter(b=>b.status===_bgFilter.stat);
+  grid.innerHTML='<div class="card-grid">'+
+    items.map(b=>{
+      const st=b.status==='已发布'?'badge-published':b.status==='审核中'?'badge-pending':b.status==='已停用'?'badge-disabled':'badge-draft';
+      const models=b.models.includes('*')?'全部车型':b.models.join('、');
+      return `<div class="media-card bg-card" onclick="showBgDetail(${b.id})">
+        <div class="mc-audit"><span class="badge ${st}">${b.status}</span></div>
+        <div class="mc-thumb"><span>${b.name.slice(0,4)}</span></div>
+        <div class="mc-body">
+          <div class="mc-name">${b.name}</div>
+          <div class="mc-meta">
+            <span class="badge badge-primary">${b.category}</span>
+            ${b.tags.slice(0,2).map(t=>`<span class="tag">${t}</span>`).join('')}
+            <span class="text-muted" style="font-size:10px;margin-left:auto">${b.res}</span>
+          </div>
+          <div class="mc-models">${models}</div>
+        </div>
+      </div>`;
+    }).join('')+'</div>';
+  if(items.length===0)grid.innerHTML='<div class="empty-state"><p>暂无匹配的背景素材</p></div>';
+}
+
+// ===== SCHEME LIST =====
+function renderSchemeList(){
+  const tbody=document.getElementById('schemeListBody');
+  tbody.innerHTML=data.schemes.map(s=>{
+    const st=s.status==='启用'?'badge-published':'badge-disabled';
+    const subjCount=s.subjects.length;
+    const bgCount=s.bgs.length;
+    return `<tr style="cursor:pointer" onclick="editScheme(${s.id})">
+      <td class="checkbox-cell" onclick="event.stopPropagation()"><input type="checkbox"></td>
+      <td><strong>${s.model}</strong></td>
+      <td>${s.name}</td>
+      <td>${subjCount}</td>
+      <td>${bgCount}</td>
+      <td>${s.priority}</td>
+      <td>v${s.version}</td>
+      <td><span class="badge ${st}">${s.status}</span></td>
+      <td class="text-sm text-muted">${s.updated}</td>
+      <td class="actions-cell" onclick="event.stopPropagation()">
+        <div class="btn-group">
+          <button class="btn btn-sm btn-ghost" onclick="editScheme(${s.id})">配置</button>
+          <button class="btn btn-sm btn-ghost" onclick="event.stopPropagation();toast('${s.status==='启用'?'已停用':'已启用'}','success')">${s.status==='启用'?'停用':'启用'}</button>
+          <button class="btn btn-sm btn-ghost" onclick="event.stopPropagation();showVersionModal()">历史</button>
+        </div>
+      </td>
+    </tr>`;
+  }).join('');
+}
+function filterSchemeList(){renderSchemeList();toast('已筛选','success')}
+
+// ===== MODEL TREE =====
+const MODEL_TREE = {
+  "哈弗": ["H6", "大狗", "H9", "枭龙MAX"],
+  "魏牌": ["蓝山", "高山", "摩卡", "拿铁"],
+  "坦克": ["300", "400", "500", "700"],
+  "欧拉": ["好猫", "闪电猫", "蓙蕾猫"],
+  "长城": ["炮", "山海炮"],
+};
+function getAllModels(){const r=[];for(const[b,ms]of Object.entries(MODEL_TREE))ms.forEach(m=>r.push(b+m));return r}
+function getBrands(){return Object.keys(MODEL_TREE)}
+function getModelsOfBrand(brand){return MODEL_TREE[brand]||[]}
+function renderModelTreePanel(cid,sel){
+  const c=document.getElementById(cid);const isAll=sel&&sel.has('*');
+  let h='<div class="model-tree-panel"><div class="tree-all"><label><input type="checkbox"'+(isAll?' checked':'')+' onchange="tmTreeAll(\''+cid+'\',this.checked)"> 全部车型</label></div>';
+  for(const[brand,models]of Object.entries(MODEL_TREE)){
+    const bc=isAll||(sel&&models.every(m=>sel.has(brand+m)));
+    h+='<div class="tree-brand"><label><input type="checkbox"'+(bc?' checked':'')+(isAll?' disabled':'')+' onchange="tmTreeBrand(\''+cid+'\',\''+brand+'\',this.checked)"><strong>'+brand+'</strong></label></div><div class="tree-models">';
+    models.forEach(m=>{const fn=brand+m;h+='<label><input type="checkbox"'+(isAll||(sel&&sel.has(fn))?' checked':'')+(isAll?' disabled':'')+' value="'+fn+'" onchange="tmTreeChange(\''+cid+'\')"> '+m+'</label>'});
+    h+='</div>';}
+  h+='</div>';c.innerHTML=h;
+}
+function tmTreeAll(cid,chk){
+  const p=document.getElementById(cid).querySelector('.model-tree-panel');
+  p.querySelectorAll('input[type="checkbox"]').forEach(cb=>{if(!cb.closest('.tree-all')){cb.checked=chk;cb.disabled=chk}});
+}
+function tmTreeBrand(cid,brand,chk){
+  const p=document.getElementById(cid).querySelector('.model-tree-panel');
+  p.querySelectorAll('.tree-models input').forEach(cb=>{if(cb.value&&cb.value.startsWith(brand))cb.checked=chk});
+}
+function gmTreeValues(cid){
+  const p=document.getElementById(cid).querySelector('.model-tree-panel');const a=p.querySelector('.tree-all input');
+  if(a.checked)return['*'];const v=[];p.querySelectorAll('.tree-models input:checked').forEach(cb=>{if(cb.value)v.push(cb.value)});return v;
+}
+
+// ===== SCHEME CONFIG =====
+const MOCK_SUBJECTS={
+  '爱车':[
+    {id:'car1',name:'坦克300 越野版',weight:3},
+    {id:'car2',name:'魏牌蓝山 行政版',weight:2},
+    {id:'car3',name:'欧拉好猫 复古版',weight:3},
+    {id:'car4',name:'哈弗H6 运动版',weight:2},
+    {id:'car5',name:'长城炮 越野版',weight:1},
+  ],
+  '宠物':[
+    {id:'pet1',name:'布偶猫',weight:3},
+    {id:'pet2',name:'金毛犬',weight:2},
+  ],
+  '露营':[
+    {id:'camp1',name:'户外露营帐篷',weight:2},
+    {id:'camp2',name:'篝火晚会',weight:1},
+  ],
+};
+const MOCK_BGS={
+  '爱车':[
+    {id:'bgc1',name:'城市夜景',weight:3},
+    {id:'bgc2',name:'赛博朋克街道',weight:2},
+    {id:'bgc3',name:'雪山公路',weight:2},
+    {id:'bgc4',name:'都市高架',weight:1},
+  ],
+  '宠物':[
+    {id:'bgp1',name:'森系小路',weight:3},
+    {id:'bgp2',name:'阳光草地',weight:2},
+  ],
+  '露营':[
+    {id:'bgl1',name:'星空露营',weight:3},
+    {id:'bgl2',name:'湖边日落',weight:2},
+    {id:'bgl3',name:'水墨山川',weight:1},
+  ],
+};
+
+function openNewScheme(){
+  cfg.editingId=null;
+  cfg.selectedSubject=null;
+  cfg.selectedBgs=new Set();
+  cfg.currentSubjectTab='爱车';
+  cfg.currentBgTab='爱车';
+  document.getElementById('cfgModel').value='';
+  document.getElementById('cfgName').value='';
+  document.getElementById('cfgPriority').value='5';
+  document.getElementById('configViewTitle').textContent='新增方案';
+  document.getElementById('configVersionLabel').textContent='';
+  document.getElementById('cfgInheritBanner').style.display='none';
+  showSchemeConfig();
+  initCfgSubjectGrid();
+  initCfgBgGrid();
+}
+
+function editScheme(id){
+  const s=data.schemes.find(x=>x.id===id);
+  if(!s){openNewScheme();return;}
+  cfg.editingId=id;
+  cfg.selectedSubject=null;
+  cfg.selectedBgs=new Set();
+  cfg.currentSubjectTab='爱车';
+  cfg.currentBgTab='爱车';
+  document.getElementById('cfgModel').value=s.model;
+  document.getElementById('cfgName').value=s.name;
+  document.getElementById('cfgPriority').value=s.priority;
+  document.getElementById('configViewTitle').textContent='编辑方案 - '+s.model;
+  document.getElementById('configVersionLabel').textContent='当前版本 v'+s.version;
+  document.getElementById('cfgInheritBanner').style.display='none';
+  // Find matching subject
+  const allSubjs=Object.values(MOCK_SUBJECTS).flat();
+  const matchSubj=allSubjs.find(x=>s.subjects.includes(x.name));
+  if(matchSubj)cfg.selectedSubject=matchSubj.id;
+  // Find matching backgrounds
+  const allBgs=Object.values(MOCK_BGS).flat();
+  s.bgs.forEach(bname=>{
+    const m=allBgs.find(x=>x.name===bname);
+    if(m)cfg.selectedBgs.add(m.id);
+  });
+  showSchemeConfig();
+  initCfgSubjectGrid();
+  initCfgBgGrid();
+}
+
+function showSchemeConfig(){
+  document.getElementById('schemeListView').classList.add('hidden');
+  document.getElementById('schemeConfigView').classList.add('active');
+}
+function closeSchemeConfig(){
+  document.getElementById('schemeListView').classList.remove('hidden');
+  document.getElementById('schemeConfigView').classList.remove('active');
+  cfg.editingId=null;
+}
+
+function initCfgSubjectGrid(){
+  const tabs=document.getElementById('cfgSubjectTabs');
+  tabs.innerHTML=Object.keys(MOCK_SUBJECTS).map(c =>
+    `<div class="tab-item ${c===cfg.currentSubjectTab?'active':''}" onclick="switchCfgSubjectTab('${c}')">${c}</div>`
+  ).join('');
+  renderCfgSubjectGrid();
+}
+function switchCfgSubjectTab(cat){
+  cfg.currentSubjectTab=cat;
+  document.querySelectorAll('#cfgSubjectTabs .tab-item').forEach((t,i)=>{
+    t.classList.toggle('active',Object.keys(MOCK_SUBJECTS)[i]===cat);
+  });
+  renderCfgSubjectGrid();
+  updateCfgBgBySubject();
+}
+function renderCfgSubjectGrid(){
+  const grid=document.getElementById('cfgSubjectGrid');
+  const items=MOCK_SUBJECTS[cfg.currentSubjectTab]||[];
+  grid.innerHTML=items.map(s=>{
+    const sel=cfg.selectedSubject===s.id;
+    return `<div class="selection-item ${sel?'selected':''}" onclick="toggleCfgSubject('${s.id}')">
+      <div class="si-thumb"><span>${s.name.slice(0,4)}</span></div>
+      <div class="item-label">${s.name}</div>
+      <div class="item-weight">权重: ${s.weight}</div>
+    </div>`;
+  }).join('');
+}
+function toggleCfgSubject(id){
+  if(cfg.currentSubjectTab)cfg.bgMemory[cfg.currentSubjectTab]=new Set(cfg.selectedBgs);
+  cfg.selectedSubject=(cfg.selectedSubject===id)?null:id;
+  renderCfgSubjectGrid();
+  const badge=document.getElementById('selSubjBadge');
+  if(cfg.selectedSubject){
+    const allSubjs=Object.values(MOCK_SUBJECTS).flat();
+    const subj=allSubjs.find(s=>s.id===cfg.selectedSubject);
+    badge.textContent=subj?subj.name:'已选';badge.style.display='inline-block';
+  } else {badge.style.display='none';}
+  cfg.selectedBgs=cfg.bgMemory[cfg.currentSubjectTab]?new Set(cfg.bgMemory[cfg.currentSubjectTab]):new Set();
+  renderCfgBgContent();
+}
+
+function initCfgBgGrid(){
+  const tabs=document.getElementById('cfgBgTabs');
+  const cats=Object.keys(MOCK_BGS);
+  tabs.innerHTML=cats.map(c =>
+    `<div class="tab-item ${c===cfg.currentBgTab?'active':''}" onclick="switchCfgBgTab('${c}')">${c}</div>`
+  ).join('');
+  renderCfgBgGrid();
+}
+function switchCfgBgTab(cat){
+  cfg.currentBgTab=cat;
+  document.querySelectorAll('#cfgBgTabs .tab-item').forEach((t,i)=>{
+    t.classList.toggle('active',Object.keys(MOCK_BGS)[i]===cat);
+  });
+  renderCfgBgGrid();
+}
+function renderCfgBgGrid(){
+  const grid=document.getElementById('cfgBgGrid');
+  const items=MOCK_BGS[cfg.currentBgTab]||[];
+  if(!cfg.selectedSubject){
+    grid.innerHTML='<div class="empty-state" style="grid-column:1/-1"><p>请先选择主体</p></div>';
+    document.getElementById('cfgBgCount').textContent='已选 0 个';
+    return;
+  }
+  grid.innerHTML=items.map(b=>{
+    const sel=cfg.selectedBgs.has(b.id);
+    return `<div class="selection-item bg-si ${sel?'selected':''}" onclick="toggleCfgBg('${b.id}')">
+      <div class="si-thumb" style="aspect-ratio:16/9"><span>${b.name.slice(0,4)}</span></div>
+      <div class="item-label">${b.name}</div>
+      <div class="item-weight">权重: ${b.weight}</div>
+    </div>`;
+  }).join('');
+  document.getElementById('cfgBgCount').textContent=`已选 ${cfg.selectedBgs.size} 个`;
+}
+function toggleCfgBg(id){
+  if(!cfg.selectedSubject){toast('请先选择主体','error');return;}
+  if(cfg.selectedBgs.has(id))cfg.selectedBgs.delete(id);
+  else cfg.selectedBgs.add(id);
+  cfg.bgMemory[cfg.currentSubjectTab]=new Set(cfg.selectedBgs);
+  renderCfgBgGrid();
+}
+function updateCfgBgBySubject(){
+  if(!cfg.selectedSubject){cfg.selectedBgs.clear();}
+  renderCfgBgGrid();
+}
+
+function loadInheritedScheme(){
+  cfg.selectedSubject=null;cfg.selectedBgs=new Set();
+  const items=MOCK_SUBJECTS[cfg.currentSubjectTab]||[];
+  if(items.length>0)cfg.selectedSubject=items[0].id;
+  initCfgSubjectGrid();initCfgBgGrid();
+  toast('已加载继承方案，可在此基础上调整','success');
+}
+
+function saveScheme(){
+  if(!document.getElementById('cfgModel').value){toast('请选择车型','error');return;}
+  if(!cfg.selectedSubject){toast('请选择1个主体','error');return;}
+  if(cfg.selectedBgs.size===0){toast('请至少选择1个背景','error');return;}
+  const name=document.getElementById('cfgName').value||document.getElementById('cfgModel').value+' 方案';
+  // Build bg names for display
+  const allBgs=Object.values(MOCK_BGS).flat();
+  const bgNames=[...cfg.selectedBgs].map(id=>{
+    const b=allBgs.find(x=>x.id===id);
+    return b?b.name:id;
+  });
+  const allSubjs=Object.values(MOCK_SUBJECTS).flat();
+  const subjName=allSubjs.find(x=>x.id===cfg.selectedSubject)?.name||cfg.selectedSubject;
+  const schemeData={
+    model:document.getElementById('cfgModel').value,
+    name, subjects:[subjName], bgs:bgNames,
+    priority:parseInt(document.getElementById('cfgPriority').value)||5,
+    version:cfg.editingId?(data.schemes.find(s=>s.id===cfg.editingId)?.version||1)+1:1,
+    status:'启用',
+    updated:new Date().toISOString().slice(0,16).replace('T',' '),
+    category:cfg.currentSubjectTab,
+  };
+  if(cfg.editingId){
+    const idx=data.schemes.findIndex(s=>s.id===cfg.editingId);
+    if(idx>=0){data.schemes[idx]={...data.schemes[idx],...schemeData};}
+    toast('方案已更新（v'+schemeData.version+'）','success');
+  } else {
+    schemeData.id=data.schemes.length+1;
+    data.schemes.push(schemeData);
+    toast('方案已保存（v'+schemeData.version+'）','success');
+  }
+  renderSchemeList();
+  closeSchemeConfig();
+}
+
+// ===== CATEGORIES =====
+function renderCategories(){
+  const grid=document.getElementById('categoryCardGrid');
+  if(!grid)return;
+  grid.innerHTML='<div class="card-grid">'+
+    data.categories.map(c=>{
+      const st=c.enabled?'badge-published':'badge-disabled';
+      return '<div class="media-card"><div class="mc-thumb cat-cover"><span>'+c.name+' 封面</span></div><div class="mc-body"><div class="mc-name">'+c.name+'</div><div class="mc-meta"><span class="badge '+st+'">'+(c.enabled?'启用':'停用')+'</span><span class="text-sm text-muted">排序: '+c.sort+'</span></div><div class="mc-models" style="margin-top:4px">主体 '+c.subjectCount+' · 背景 '+c.bgCount+'</div></div></div>';
+    }).join('')+'</div>';
+}
+function addCategory(){
+  const name=document.getElementById('catName').value.trim();if(!name)return;
+  data.categories.push({id:data.categories.length+1,name,sort:parseInt(document.getElementById('catSort').value)||0,enabled:true,subjectCount:0,bgCount:0,createdAt:new Date().toISOString().slice(0,10)});
+  renderCategories();document.getElementById('catName').value='';closeModal('categoryModal');toast('类别已添加','success');
+}
+
+// ===== TAGS =====
+function renderTags(){
+  document.getElementById('tagPool').innerHTML='<div style="display:flex;flex-wrap:wrap;gap:6px">'+
+    data.tags.map(t=>`<span class="tag" style="padding:4px 12px;font-size:13px">${t} <span class="tag-remove" onclick="removeTag('${t}',this)">×</span></span>`).join('')+'</div>';
+}
+function addTag(){
+  const name=document.getElementById('tagName').value.trim();if(!name)return;
+  if(data.tags.includes(name)){toast('标签已存在','error');return;}
+  data.tags.push(name);renderTags();document.getElementById('tagName').value='';closeModal('tagModal');toast('标签已添加','success');
+}
+function removeTag(name,el){
+  if(data.backgrounds.some(b=>b.tags.includes(name))){toast(`"${name}" 已被背景引用，无法删除`,'error');return;}
+  data.tags=data.tags.filter(t=>t!==name);renderTags();toast('标签已删除','success');
+}
+
+// ===== DELETE CHECK =====
+function tryDelete(name){
+  const refs=data.schemes.filter(s=>s.subjects.includes(name)||s.bgs.includes(name)).map(s=>s.name);
+  if(refs.length>0){
+    document.getElementById('deleteMsg').textContent=`"${name}" 已被以下方案硬引用，禁止删除：`;
+    document.getElementById('deleteRefList').innerHTML=refs.map(r=>`<li>${r}</li>`).join('');
+  } else {
+    document.getElementById('deleteMsg').textContent='确认删除该素材？此操作不可撤回。';
+    document.getElementById('deleteRefList').innerHTML='';
+  }
+  showModal('deleteModal');
+}
+
+// ===== CHARTS =====
+function renderCharts(){
+  const catRank=[
+    {label:"爱车",value:38200,color:"#2d6cdf"},
+    {label:"萌宠",value:15800,color:"#27ae60"},
+    {label:"露营",value:9400,color:"#f39c12"},
+  ];
+  const mc=Math.max(...catRank.map(d=>d.value));
+  document.getElementById("chartSubjectCatRank").innerHTML=catRank.map(d=>`<div class="chart-bar-group"><div class="chart-bar" style="height:${(d.value/mc)*100}%;background:${d.color}"></div><div class="chart-bar-label">${(d.value/1000).toFixed(1)}K</div><div class="chart-bar-label">${d.label}</div></div>`).join("");
+  const bgRank=[
+    {label:"城市夜景",value:18900,color:"#e74c3c"},
+    {label:"雪山公路",value:14300,color:"#f39c12"},
+    {label:"赛博朋克街道",value:11200,color:"#9b59b6"},
+    {label:"都市高架",value:8700,color:"#2ecc71"},
+    {label:"森系小路",value:6500,color:"#3498db"},
+  ];
+  const mb=Math.max(...bgRank.map(d=>d.value));
+  document.getElementById("chartBgRank").innerHTML=bgRank.map(d=>`<div class="chart-bar-group"><div class="chart-bar" style="height:${(d.value/mb)*100}%;background:${d.color}"></div><div class="chart-bar-label">${(d.value/1000).toFixed(1)}K</div><div class="chart-bar-label">${d.label}</div></div>`).join("");
+  // Tag-based background usage (from wallpaper generation)
+  const bgTagRank=[
+    {label:"科技感",value:35,color:"#2d6cdf"},
+    {label:"自然风光",value:28,color:"#27ae60"},
+    {label:"城市夜景",value:22,color:"#f39c12"},
+    {label:"赛博朋克",value:12,color:"#9b59b6"},
+    {label:"星空",value:8,color:"#3498db"},
+    {label:"森系",value:6,color:"#1abc9c"},
+  ];
+  const mt=Math.max(...bgTagRank.map(d=>d.value))*1.3;
+  const bt=document.getElementById("chartBgTagRank");
+  if(bt)bt.innerHTML=bgTagRank.map(d=>{
+    const pct=(d.value/mt)*100;
+    return '<div style="display:flex;align-items:center;gap:10px"><span style="width:60px;font-size:12px;color:var(--text-secondary);text-align:right">'+d.label+'</span><div style="flex:1;height:22px;background:#f0f2f5;border-radius:4px;overflow:hidden;position:relative"><div style="height:100%;width:'+pct+'%;background:'+d.color+';border-radius:4px;transition:width 0.4s ease"></div></div><span style="width:40px;font-size:12px;font-weight:500;color:'+d.color+'">'+d.value+'%</span></div>';
+  }).join("");
+}
+
+// ===== DASHBOARD FILTERS =====
+function updateDashModelFilter(){
+  const brand=document.getElementById('dashBrandFilter').value;
+  const msel=document.getElementById('dashModelFilter');
+  msel.innerHTML='<option value="">全部车型</option>';
+  if(brand){
+    const models={'哈弗':['H6','大狗','H9','枭龙MAX'],'魏牌':['蓝山','高山','摩卡','拿铁'],'坦克':['300','400','500','700'],'欧拉':['好猫','闪电猫','芭蕾猫'],'长城':['炮','山海炮']};
+    (models[brand]||[]).forEach(m=>{msel.innerHTML+='<option value="'+m+'">'+m+'</option>'});
+  }
+}
+function filterDashboard(){
+  const brand=document.getElementById('dashBrandFilter').value;
+  const model=document.getElementById('dashModelFilter').value;
+  const time=document.getElementById('dashTimeFilter').value;
+  const label=brand?model?(brand+model):(brand+'全系'):'全部车型';
+  const timeLabel={'7d':'最近7天','30d':'最近30天','90d':'最近90天','all':'全部时间'};
+  const timeFactor=time==='7d'?0.25:time==='30d'?0.6:time==='90d'?0.85:1;
+  const catRank2=[
+    {label:"爱车",value:Math.round(38200*(brand?0.5:1)),color:"#2d6cdf"},
+    {label:"萌宠",value:Math.round(15800*(brand?0.7:1)),color:"#27ae60"},
+    {label:"露营",value:Math.round(9400*(brand?0.8:1)),color:"#f39c12"},
+  ];
+  const mc2=Math.max(...catRank2.map(d=>d.value));
+  document.getElementById("chartSubjectCatRank").innerHTML=subjRank.map(d=>`<div class="chart-bar-group"><div class="chart-bar" style="height:${(d.value/mv)*100}%;background:${d.color}"></div><div class="chart-bar-label">${(d.value/1000).toFixed(1)}K</div><div class="chart-bar-label">${d.label}</div></div>`).join("");
+  const bgRank2=[
+    {label:"城市夜景",value:Math.round(18900*timeFactor),color:"#e74c3c"},
+    {label:"雪山公路",value:Math.round(14300*timeFactor),color:"#f39c12"},
+    {label:"赛博朋克街道",value:Math.round(11200*timeFactor),color:"#9b59b6"},
+    {label:"都市高架",value:Math.round(8700*timeFactor),color:"#2ecc71"},
+    {label:"森系小路",value:Math.round(6500*timeFactor),color:"#3498db"},
+  ];
+  const mb2=Math.max(...bgRank2.map(d=>d.value));
+  document.getElementById("chartBgRank").innerHTML=bgRank2.map(d=>`<div class="chart-bar-group"><div class="chart-bar" style="height:${(d.value/mb2)*100}%;background:${d.color}"></div><div class="chart-bar-label">${(d.value/1000).toFixed(1)}K</div><div class="chart-bar-label">${d.label}</div></div>`).join("");
+  const bgTagRank2=[
+    {label:"科技感",value:Math.round(35*timeFactor*1.1),color:"#2d6cdf"},
+    {label:"自然风光",value:Math.round(28*timeFactor*0.9),color:"#27ae60"},
+    {label:"城市夜景",value:Math.round(22*timeFactor*1.05),color:"#f39c12"},
+    {label:"赛博朋克",value:Math.round(12*timeFactor*1.2),color:"#9b59b6"},
+    {label:"星空",value:Math.round(8*timeFactor*0.8),color:"#3498db"},
+    {label:"森系",value:Math.round(6*timeFactor*0.7),color:"#1abc9c"},
+  ];
+  const mt2=Math.max(...bgTagRank2.map(d=>d.value))*1.3;
+  const bt2=document.getElementById("chartBgTagRank");
+  if(bt2)bt2.innerHTML=bgTagRank2.map(d=>{
+    const pct=(d.value/mt2)*100;
+    return '<div style="display:flex;align-items:center;gap:10px"><span style="width:60px;font-size:12px;color:var(--text-secondary);text-align:right">'+d.label+'</span><div style="flex:1;height:22px;background:#f0f2f5;border-radius:4px;overflow:hidden;position:relative"><div style="height:100%;width:'+pct+'%;background:'+d.color+';border-radius:4px;transition:width 0.4s ease"></div></div><span style="width:40px;font-size:12px;font-weight:500;color:'+d.color+'">'+d.value+'%</span></div>';
+  }).join("");
+  toast('已筛选：'+label+' · '+timeLabel[time],'success');
+}
+
+// ===== MISC =====
+function showSubjectModal(){
+  showModal('subjectModal');
+  document.getElementById('subjectModalTitle').textContent='新增主体';
+  renderModelTreePanel('subjModelPanel', new Set(), null);
+}
+function showBackgroundModal(){
+  showModal('backgroundModal');
+  renderModelTreePanel('bgModelPanel', new Set(['*']), null);
+}
+function showCategoryModal(){showModal('categoryModal')}
+function showTagModal(){showModal('tagModal')}
+function showVersionModal(){showModal('versionModal');document.getElementById('versionModalTitle').textContent='版本历史'}
+function showBatchSubjectModal(){showModal('batchSubjectModal')}
+function showBatchBgModal(){showModal('batchBgModal')}
+
+// ===== FILTER BAR HELPER =====
+function renderBrandModelFilter(containerId, brandId, modelId, onChange){
+  const container=document.getElementById(containerId);
+  if(!container)return;
+  container.innerHTML='<select class="form-control" id="'+brandId+'"><option value="">\u5168\u90e8\u54c1\u724c</option>'+getBrands().map(b=>'<option value="'+b+'">'+b+'</option>').join('')+'</select><select class="form-control" id="'+modelId+'"><option value="">\u5168\u90e8\u8f66\u578b</option></select><button class="btn" onclick="'+onChange+'">\u7b5b\u9009</button>';
+  const sel=document.getElementById(brandId);
+  if(sel)sel.addEventListener('change',function(){
+    const msel=document.getElementById(modelId);
+    if(!msel)return;
+    const brand=this.value;
+    msel.innerHTML='<option value="">\u5168\u90e8\u8f66\u578b</option>';
+    if(brand){getModelsOfBrand(brand).forEach(m=>{msel.innerHTML+='<option value="'+m+'">'+m+'</option>'})}
+  });
+}
+
+// ===== INIT =====
+renderSubjectCards();
+renderBgCards();
+renderCategories();
+renderTags();
+renderSchemeList();
+renderCharts();
+</script>
+</body>
+</html>
